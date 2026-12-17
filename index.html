@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GenProof — AI Quest Verifier</title>
+<style>
+body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:#07110d;color:#eafff3}
+.wrap{max-width:980px;margin:auto;padding:48px 20px}
+.badge{display:inline-block;padding:6px 12px;border:1px solid #2ee59d;border-radius:999px;color:#2ee59d}
+h1{font-size:56px;margin:18px 0 8px}h2{margin-top:42px}
+.card{background:#0d1f17;border:1px solid #1f4d38;border-radius:18px;padding:22px;margin:16px 0}
+a{color:#2ee59d;word-break:break-all}.ok{color:#2ee59d}.no{color:#ff7b7b}
+code{background:#122b20;padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body><main class="wrap">
+<span class="badge">Built on GenLayer</span>
+<h1>GenProof</h1>
+<p><strong>AI Quest Verifier</strong> — AI consensus verifies quest proof links on GenLayer.</p>
+<div class="card">
+<h2>Live Intelligent Contract</h2>
+<p>Contract: <a href="https://explorer-studio.genlayer.com/address/0x3711A6A4d155fAa26388Da38937C29f336473950">0x3711A6A4d155fAa26388Da38937C29f336473950</a></p>
+<p>Network: GenLayer Studio / Studionet, Full Consensus.</p>
+<p>Methods: <code>create_quest</code>, <code>verify_proof</code>, <code>get_quest</code>, <code>get_verdict</code>.</p>
+</div>
+<div class="card">
+<h2>Verified on-chain evidence</h2>
+<p class="no"><strong>Rejected case:</strong> verdict 1 scored 60/100 because the proof page did not clearly mention AI consensus.</p>
+<p class="ok"><strong>Approved case:</strong> verdict 2 scored 100/100 because the proof page clearly mentioned GenLayer, Intelligent Contracts, and web access.</p>
+<p>Both verdicts are stored by the same contract, proving GenProof is a verifier — not an auto-approve button.</p>
+</div>
+<div class="card">
+<h2>How it works</h2>
+<ol>
+<li>A quest creator stores a title, acceptance criteria, and reward points.</li>
+<li>A participant submits a public proof URL.</li>
+<li>Validators fetch the proof page with GenLayer web access.</li>
+<li>An LLM judges the evidence against the criteria.</li>
+<li>Consensus stores approved/rejected, score 0–100, and a short reason.</li>
+</ol>
+</div>
+</main></body></html>

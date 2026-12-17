@@ -1,43 +1,855 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GenProof — AI Quest Verifier</title>
-<style>
-body{margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:#07110d;color:#eafff3}
-.wrap{max-width:980px;margin:auto;padding:48px 20px}
-.badge{display:inline-block;padding:6px 12px;border:1px solid #2ee59d;border-radius:999px;color:#2ee59d}
-h1{font-size:56px;margin:18px 0 8px}h2{margin-top:42px}
-.card{background:#0d1f17;border:1px solid #1f4d38;border-radius:18px;padding:22px;margin:16px 0}
-a{color:#2ee59d;word-break:break-all}.ok{color:#2ee59d}.no{color:#ff7b7b}
-code{background:#122b20;padding:2px 6px;border-radius:6px}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GenProof v2 — a live GenLayer dApp that verifies public quest-proof links with AI validator consensus.">
+  <title>GenProof v2 — AI Quest Verifier on GenLayer</title>
+  <style>
+    :root{
+      color-scheme:dark;
+      --bg:#06100c; --bg2:#0a1a13; --panel:#0d2018; --panel2:#10291e;
+      --line:#1f4d38; --line2:#2b6a4d; --text:#eafff3; --muted:#a9cbb8;
+      --green:#2ee59d; --green2:#7dffcb; --red:#ff8585; --amber:#ffd166;
+      --blue:#7cc7ff; --shadow:0 24px 70px rgba(0,0,0,.38);
+      --radius:22px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0; color:var(--text);
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      background:
+        radial-gradient(900px 520px at 12% -8%,rgba(46,229,157,.20),transparent 62%),
+        radial-gradient(760px 460px at 92% 4%,rgba(124,199,255,.13),transparent 60%),
+        linear-gradient(180deg,var(--bg),#04100b 58%,#030b08);
+      min-height:100vh;
+    }
+    a{color:var(--green2);text-decoration:none}
+    a:hover{text-decoration:underline}
+    button,input,textarea,select{font:inherit}
+    button{cursor:pointer}
+    button:disabled{cursor:not-allowed;opacity:.55}
+    .wrap{width:min(1180px,calc(100% - 32px));margin:0 auto}
+    .topbar{
+      position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);
+      background:rgba(6,16,12,.78);border-bottom:1px solid rgba(46,229,157,.16);
+    }
+    .topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0}
+    .brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:-.02em}
+    .logo{
+      width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+      background:linear-gradient(145deg,#123d2b,#0b2419);border:1px solid var(--line2);
+      color:var(--green);font-size:21px;box-shadow:inset 0 0 24px rgba(46,229,157,.14);
+    }
+    .brand small{display:block;color:var(--muted);font-weight:600;letter-spacing:0}
+    .nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+    .nav a{color:var(--muted);font-weight:700;font-size:14px}
+    .hero{padding:64px 0 34px}
+    .eyebrow{
+      display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--line2);
+      border-radius:999px;color:var(--green2);background:rgba(46,229,157,.08);font-weight:800;font-size:13px;
+    }
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 5px rgba(255,209,102,.12)}
+    .dot.ok{background:var(--green);box-shadow:0 0 0 5px rgba(46,229,157,.12)}
+    .dot.err{background:var(--red);box-shadow:0 0 0 5px rgba(255,133,133,.12)}
+    h1{font-size:clamp(44px,7vw,82px);line-height:.96;letter-spacing:-.055em;margin:22px 0 18px;max-width:920px}
+    h1 .accent{color:var(--green)}
+    .lead{font-size:clamp(18px,2.3vw,23px);line-height:1.55;color:#d8f5e6;max-width:860px;margin:0}
+    .hero-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:24px;align-items:start}
+    .status-card,.card{
+      background:linear-gradient(180deg,rgba(16,41,30,.94),rgba(11,31,23,.94));
+      border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+    }
+    .status-card{padding:20px}
+    .status-card h2,.card h2{margin:0 0 8px;font-size:24px;letter-spacing:-.025em}
+    .muted{color:var(--muted);line-height:1.6}
+    .status-list{display:grid;gap:12px;margin:18px 0}
+    .status-row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid rgba(169,203,184,.14)}
+    .status-row span:first-child{color:var(--muted)}
+    .status-row strong{text-align:right;overflow-wrap:anywhere}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;overflow-wrap:anywhere}
+    .btn{
+      border:1px solid var(--line2);border-radius:14px;padding:12px 16px;font-weight:850;
+      background:#123524;color:var(--text);transition:.18s transform,.18s background,.18s border-color;
+    }
+    .btn:hover:not(:disabled){transform:translateY(-1px);background:#17452f;border-color:var(--green)}
+    .btn.primary{background:linear-gradient(135deg,#19c984,#0d8f63);color:#03130c;border-color:#46f2b4}
+    .btn.primary:hover:not(:disabled){background:linear-gradient(135deg,#2ee59d,#12a873)}
+    .btn.ghost{background:transparent}
+    .btn.small{padding:9px 12px;border-radius:11px;font-size:14px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .warning{
+      border:1px solid rgba(255,209,102,.42);background:rgba(255,209,102,.09);color:#ffe8ad;
+      border-radius:16px;padding:14px 16px;line-height:1.55;margin-top:16px;
+    }
+    section{padding:28px 0}
+    .section-head{display:flex;justify-content:space-between;gap:18px;align-items:end;margin-bottom:18px}
+    .section-head h2{font-size:clamp(30px,4vw,44px);letter-spacing:-.04em;margin:0}
+    .section-head p{margin:8px 0 0;color:var(--muted);line-height:1.6;max-width:760px}
+    .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+    .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+    .card{padding:24px}
+    .verdict{position:relative;overflow:hidden}
+    .verdict:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--amber)}
+    .verdict.approved:before{background:var(--green)}
+    .verdict.rejected:before{background:var(--red)}
+    .verdict-top{display:flex;justify-content:space-between;gap:16px;align-items:start}
+    .pill{display:inline-flex;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line2);color:var(--muted)}
+    .pill.ok{color:#062016;background:var(--green);border-color:var(--green)}
+    .pill.no{color:#2a0808;background:var(--red);border-color:var(--red)}
+    .pill.live{color:var(--green2);border-color:rgba(46,229,157,.5);background:rgba(46,229,157,.08)}
+    .score{font-size:64px;line-height:1;font-weight:950;letter-spacing:-.06em;margin:20px 0 4px}
+    .score small{font-size:20px;color:var(--muted);letter-spacing:0}
+    .reason{font-size:17px;line-height:1.65;color:#e6fff1}
+    .meta{display:grid;gap:9px;margin-top:18px;padding-top:16px;border-top:1px solid rgba(169,203,184,.14);color:var(--muted);font-size:14px}
+    .meta strong{color:var(--text)}
+    .skeleton{color:var(--muted);line-height:1.7}
+    .flow-step{padding:22px}
+    .step-num{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(46,229,157,.12);border:1px solid var(--line2);color:var(--green);font-weight:950;margin-bottom:14px}
+    .flow-step h3{margin:0 0 8px}
+    .flow-step p{margin:0;color:var(--muted);line-height:1.65}
+    form{display:grid;gap:15px}
+    label{display:grid;gap:8px;font-weight:800}
+    label span{color:#dff8ea}
+    input,textarea{
+      width:100%;border:1px solid var(--line);border-radius:14px;background:#07170f;color:var(--text);
+      padding:13px 14px;outline:none;transition:.18s border-color,.18s box-shadow;
+    }
+    textarea{min-height:104px;resize:vertical;line-height:1.55}
+    input:focus,textarea:focus{border-color:var(--green);box-shadow:0 0 0 4px rgba(46,229,157,.12)}
+    .hint{color:var(--muted);font-size:13px;line-height:1.5;font-weight:600}
+    .sample-row{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{border:1px solid var(--line);background:#0a2117;color:var(--green2);border-radius:999px;padding:8px 11px;font-weight:800;font-size:13px}
+    .chip:hover{border-color:var(--green)}
+    .result{
+      display:none;margin-top:18px;border:1px solid var(--line);border-radius:16px;padding:16px;background:#07170f;
+      line-height:1.65;overflow-wrap:anywhere;
+    }
+    .result.show{display:block}
+    .result.error{border-color:rgba(255,133,133,.55);background:rgba(255,133,133,.07)}
+    .result.success{border-color:rgba(46,229,157,.55);background:rgba(46,229,157,.07)}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#04100b;border:1px solid rgba(169,203,184,.16);border-radius:14px;padding:14px;color:#c9f7dd;font-size:13px;line-height:1.55}
+    .tx-log{display:grid;gap:10px;margin-top:16px}
+    .tx-item{border:1px solid rgba(169,203,184,.16);border-radius:14px;padding:13px 14px;background:rgba(4,16,11,.55);line-height:1.55}
+    .tx-item strong{display:block;margin-bottom:3px}
+    .footer{padding:42px 0 54px;color:var(--muted);line-height:1.7}
+    .footer-grid{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;border-top:1px solid rgba(169,203,184,.16);padding-top:24px}
+    @media(max-width:900px){
+      .hero-grid,.grid-2,.grid-3{grid-template-columns:1fr}
+      .hero{padding-top:42px}
+      .nav a{display:none}
+      .section-head{display:block}
+      .section-head .btn{margin-top:14px}
+    }
+    @media(max-width:560px){
+      .wrap{width:calc(100% - 22px)}
+      .card,.status-card{padding:19px}
+      .score{font-size:52px}
+      .topbar-inner{align-items:flex-start}
+      .brand small{display:none}
+    }
+  </style>
 </head>
-<body><main class="wrap">
-<span class="badge">Built on GenLayer</span>
-<h1>GenProof</h1>
-<p><strong>AI Quest Verifier</strong> — AI consensus verifies quest proof links on GenLayer.</p>
-<div class="card">
-<h2>Live Intelligent Contract</h2>
-<p>Contract: <a href="https://explorer-studio.genlayer.com/address/0x3711A6A4d155fAa26388Da38937C29f336473950">0x3711A6A4d155fAa26388Da38937C29f336473950</a></p>
-<p>Network: GenLayer Studio / Studionet, Full Consensus.</p>
-<p>Methods: <code>create_quest</code>, <code>verify_proof</code>, <code>get_quest</code>, <code>get_verdict</code>.</p>
-</div>
-<div class="card">
-<h2>Verified on-chain evidence</h2>
-<p class="no"><strong>Rejected case:</strong> verdict 1 scored 60/100 because the proof page did not clearly mention AI consensus.</p>
-<p class="ok"><strong>Approved case:</strong> verdict 2 scored 100/100 because the proof page clearly mentioned GenLayer, Intelligent Contracts, and web access.</p>
-<p>Both verdicts are stored by the same contract, proving GenProof is a verifier — not an auto-approve button.</p>
-</div>
-<div class="card">
-<h2>How it works</h2>
-<ol>
-<li>A quest creator stores a title, acceptance criteria, and reward points.</li>
-<li>A participant submits a public proof URL.</li>
-<li>Validators fetch the proof page with GenLayer web access.</li>
-<li>An LLM judges the evidence against the criteria.</li>
-<li>Consensus stores approved/rejected, score 0–100, and a short reason.</li>
-</ol>
-</div>
-</main></body></html>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">✓</div>
+        <div>GenProof v2<small>AI Quest Verifier · GenLayer Studionet</small></div>
+      </div>
+      <nav class="nav" aria-label="Primary">
+        <a href="#evidence">Live evidence</a>
+        <a href="#create">Create quest</a>
+        <a href="#verify">Verify proof</a>
+        <a href="#read">Read state</a>
+        <button class="btn small primary" id="connectWalletBtn" type="button">Connect wallet</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div class="hero-grid">
+        <div>
+          <span class="eyebrow"><span class="dot" id="rpcDot"></span><span id="rpcStatus">Connecting to Studionet…</span></span>
+          <h1>Quest proof, judged by <span class="accent">AI consensus.</span></h1>
+          <p class="lead">
+            GenProof lets community teams create a quest with explicit criteria, then verifies a public proof URL inside a
+            GenLayer Intelligent Contract. Validators fetch the evidence, judge it with an LLM, and store the verdict on-chain.
+          </p>
+          <div class="actions" style="margin-top:26px">
+            <a class="btn primary" href="#evidence">See live verdicts</a>
+            <a class="btn" href="#verify">Try verification</a>
+            <a class="btn ghost" href="https://explorer-studio.genlayer.com/address/0x3711A6A4d155fAa26388Da38937C29f336473950" target="_blank" rel="noreferrer">Contract explorer ↗</a>
+          </div>
+        </div>
+
+        <aside class="status-card" aria-label="Network and contract status">
+          <h2>Live contract</h2>
+          <p class="muted">Reads are wallet-free. Writes require your own wallet signature on Studionet.</p>
+          <div class="status-list">
+            <div class="status-row"><span>Network</span><strong>GenLayer Studionet</strong></div>
+            <div class="status-row"><span>Chain ID</span><strong>61999</strong></div>
+            <div class="status-row"><span>SDK</span><strong>genlayer-js 2.2.1</strong></div>
+            <div class="status-row"><span>Contract</span><strong class="mono">0x3711…3950</strong></div>
+            <div class="status-row"><span>Wallet</span><strong id="walletStatus">Not connected</strong></div>
+            <div class="status-row"><span>Test GEN balance</span><strong id="walletBalance">—</strong></div>
+          </div>
+          <div class="mono muted">0x3711A6A4d155fAa26388Da38937C29f336473950</div>
+          <div class="warning">
+            <strong>Studionet only.</strong> This is a hosted development network. Never send real GEN or approve a transaction
+            on another network from this demo. The app never asks for a seed phrase or private key.
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <section id="evidence">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>Live on-chain evidence</h2>
+            <p>
+              These two cards are loaded with <span class="mono">readContract(get_verdict)</span> when the page opens.
+              They are not hard-coded results. If the RPC is unavailable, the page says so instead of inventing data.
+            </p>
+          </div>
+          <button class="btn" id="refreshEvidenceBtn" type="button">Refresh from contract</button>
+        </div>
+        <div class="grid-2">
+          <article class="card verdict" id="verdictCard1">
+            <div class="skeleton">Loading verdict #1 from Studionet…</div>
+          </article>
+          <article class="card verdict" id="verdictCard2">
+            <div class="skeleton">Loading verdict #2 from Studionet…</div>
+          </article>
+        </div>
+        <div class="result" id="evidenceError" role="status"></div>
+      </div>
+    </section>
+
+    <section aria-label="How GenProof works">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>How it works</h2>
+            <p>The subjective judgement happens inside the Intelligent Contract, not in this static frontend.</p>
+          </div>
+        </div>
+        <div class="grid-3">
+          <article class="card flow-step">
+            <div class="step-num">1</div>
+            <h3>Create a quest</h3>
+            <p>A creator stores the title, acceptance criteria, and reward points with <span class="mono">create_quest</span>.</p>
+          </article>
+          <article class="card flow-step">
+            <div class="step-num">2</div>
+            <h3>Submit public proof</h3>
+            <p>A participant submits a public URL. Validators fetch that page with GenLayer web access.</p>
+          </article>
+          <article class="card flow-step">
+            <div class="step-num">3</div>
+            <h3>Consensus verdict</h3>
+            <p>Validators judge the evidence against the criteria and store approved/rejected, score, and reason on-chain.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="create">
+      <div class="wrap grid-2">
+        <article class="card">
+          <h2>Create a quest</h2>
+          <p class="muted">Write transaction · <span class="mono">create_quest(title, criteria, reward_points)</span>. Your wallet signs; the app estimates Studionet fees first.</p>
+          <div class="sample-row" aria-label="Sample quests">
+            <button class="chip" type="button" data-sample-quest="genlayer">GenLayer explainer</button>
+            <button class="chip" type="button" data-sample-quest="tutorial">Tutorial proof</button>
+            <button class="chip" type="button" data-sample-quest="feedback">Product feedback</button>
+          </div>
+          <form id="createQuestForm" style="margin-top:18px">
+            <label>
+              <span>Quest title</span>
+              <input id="questTitle" name="title" maxlength="160" required value="Explain GenLayer Intelligent Contracts and web access">
+            </label>
+            <label>
+              <span>Acceptance criteria</span>
+              <textarea id="questCriteria" name="criteria" maxlength="1200" required>Public proof page must clearly mention GenLayer, Intelligent Contracts, and web access</textarea>
+              <span class="hint">Be explicit. The contract rejects evidence that does not clearly satisfy every required criterion.</span>
+            </label>
+            <label>
+              <span>Reward points</span>
+              <input id="questReward" name="reward" type="number" min="1" max="1000000" step="1" required value="100">
+            </label>
+            <button class="btn primary" id="createQuestBtn" type="submit">Connect wallet &amp; create quest</button>
+          </form>
+          <div class="result" id="createResult" role="status"></div>
+        </article>
+
+        <article class="card" id="verify">
+          <h2>Verify a proof URL</h2>
+          <p class="muted">Write transaction · <span class="mono">verify_proof(quest_id, participant, proof_url)</span>. Consensus can take a while; keep this tab open.</p>
+          <div class="sample-row" aria-label="Sample proofs">
+            <button class="chip" type="button" id="sampleApprovedProof">Use quest #2 + GenLayer docs</button>
+            <button class="chip" type="button" id="sampleStrictProof">Use strict quest #1 + same docs</button>
+          </div>
+          <form id="verifyProofForm" style="margin-top:18px">
+            <label>
+              <span>Quest ID</span>
+              <input id="verifyQuestId" name="questId" inputmode="numeric" pattern="[0-9]+" required value="2">
+            </label>
+            <label>
+              <span>Participant name</span>
+              <input id="verifyParticipant" name="participant" maxlength="80" required value="TOPvn">
+            </label>
+            <label>
+              <span>Public proof URL</span>
+              <input id="verifyProofUrl" name="proofUrl" type="url" required value="https://docs.genlayer.com/developers/intelligent-contracts/introduction">
+              <span class="hint">Use a public page validators can fetch. Private, login-only, or screenshot-only evidence should be rejected.</span>
+            </label>
+            <button class="btn primary" id="verifyProofBtn" type="submit">Connect wallet &amp; verify proof</button>
+          </form>
+          <div class="result" id="verifyResult" role="status"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="read">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>Read contract state</h2>
+            <p>No wallet needed. Read any quest or verdict by ID directly from Studionet.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <h2><span class="mono">get_quest</span></h2>
+            <form id="readQuestForm">
+              <label>
+                <span>Quest ID</span>
+                <input id="readQuestId" inputmode="numeric" pattern="[0-9]+" required value="2">
+              </label>
+              <button class="btn" type="submit">Read quest</button>
+            </form>
+            <div class="result" id="readQuestResult" role="status"></div>
+          </article>
+          <article class="card">
+            <h2><span class="mono">get_verdict</span></h2>
+            <form id="readVerdictForm">
+              <label>
+                <span>Verdict ID</span>
+                <input id="readVerdictId" inputmode="numeric" pattern="[0-9]+" required value="2">
+              </label>
+              <button class="btn" type="submit">Read verdict</button>
+            </form>
+            <div class="result" id="readVerdictResult" role="status"></div>
+          </article>
+        </div>
+
+        <article class="card" style="margin-top:20px">
+          <h2>Transaction activity</h2>
+          <p class="muted">Hashes and statuses from write actions in this browser session appear here. A transaction is only reported successful after finalization and a successful execution result.</p>
+          <div class="tx-log" id="txLog">
+            <div class="tx-item"><strong>No write transaction yet</strong><span class="muted">Reads above do not create transactions.</span></div>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-grid">
+      <div>
+        <strong style="color:var(--text)">GenProof v2</strong><br>
+        Intelligent Contract + static dApp frontend. Studionet evidence, not a mainnet deployment.
+      </div>
+      <div class="actions">
+        <a href="https://github.com/TOPvn1111/genproof-genlayer" target="_blank" rel="noreferrer">GitHub repo ↗</a>
+        <a href="https://explorer-studio.genlayer.com/address/0x3711A6A4d155fAa26388Da38937C29f336473950" target="_blank" rel="noreferrer">Explorer ↗</a>
+        <a href="https://docs.genlayer.com/developers/decentralized-applications/genlayer-js" target="_blank" rel="noreferrer">GenLayerJS docs ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    const CONTRACT_ADDRESS = '0x3711A6A4d155fAa26388Da38937C29f336473950';
+    const EXPLORER = 'https://explorer-studio.genlayer.com';
+    const STUDIONET = {
+      chainIdHex: '0xf227', // 61999
+      chainId: 61999,
+      chainName: 'Genlayer Studio Network',
+      rpcUrls: ['https://studio.genlayer.com/api'],
+      nativeCurrency: { name: 'GEN Token', symbol: 'GEN', decimals: 18 },
+      blockExplorerUrls: [EXPLORER]
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const state = {
+      sdk: null,
+      readClient: null,
+      writeClient: null,
+      provider: null,
+      account: null,
+      txCount: 0
+    };
+
+    const samples = {
+      genlayer: {
+        title: 'Explain GenLayer Intelligent Contracts and web access',
+        criteria: 'Public proof page must clearly mention GenLayer, Intelligent Contracts, and web access',
+        reward: 100
+      },
+      tutorial: {
+        title: 'Publish a beginner tutorial for GenLayer Intelligent Contracts',
+        criteria: 'Public proof page must be a tutorial, mention GenLayer Intelligent Contracts, include at least one concrete code or deployment step, and explain why AI consensus is needed',
+        reward: 250
+      },
+      feedback: {
+        title: 'Share useful public feedback about a GenLayer builder tool',
+        criteria: 'Public proof page must name the tool, describe a specific user experience, identify at least one strength and one improvement, and be written by the participant',
+        reward: 150
+      }
+    };
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function shortAddress(address) {
+      if (!address) return 'Not connected';
+      return `${address.slice(0, 6)}…${address.slice(-4)}`;
+    }
+
+    function formatGen(wei) {
+      try {
+        const value = typeof wei === 'bigint' ? wei : BigInt(wei);
+        const whole = value / 1000000000000000000n;
+        const fraction = (value % 1000000000000000000n).toString().padStart(18, '0').slice(0, 6).replace(/0+$/, '');
+        return `${whole.toString()}${fraction ? '.' + fraction : ''} GEN`;
+      } catch {
+        return '—';
+      }
+    }
+
+    function setRpcStatus(kind, text) {
+      $('rpcDot').className = `dot ${kind || ''}`.trim();
+      $('rpcStatus').textContent = text;
+    }
+
+    function showResult(id, html, kind = '') {
+      const el = $(id);
+      el.className = `result show ${kind}`.trim();
+      el.innerHTML = html;
+      return el;
+    }
+
+    function errorMessage(error) {
+      if (!error) return 'Unknown error';
+      if (error.code === 4001) return 'Wallet request was rejected by the user.';
+      return error.shortMessage || error.message || String(error);
+    }
+
+    async function loadSdk() {
+      if (state.sdk) return state.sdk;
+      const sources = [
+        './assets/genlayer-sdk.bundle.js',
+        'https://cdn.jsdelivr.net/npm/genlayer-js@2.2.1/+esm',
+        'https://esm.sh/genlayer-js@2.2.1?bundle-deps'
+      ];
+      let lastError;
+      for (const source of sources) {
+        try {
+          const sdk = await import(source);
+          if (!sdk.createClient || !sdk.chains?.studionet) throw new Error('SDK module did not expose createClient/studionet');
+          state.sdk = sdk;
+          state.readClient = sdk.createClient({ chain: sdk.chains.studionet });
+          return sdk;
+        } catch (error) {
+          lastError = error;
+          console.warn('GenLayer SDK source failed:', source, error);
+        }
+      }
+      throw new Error(`Could not load genlayer-js 2.2.1 bundle or CDN fallback. ${errorMessage(lastError)}`);
+    }
+
+    function parseContractJson(raw, label) {
+      if (raw === '' || raw === null || raw === undefined) return null;
+      if (typeof raw === 'object') return raw;
+      try {
+        return JSON.parse(String(raw));
+      } catch {
+        throw new Error(`${label} returned non-JSON data: ${String(raw).slice(0, 240)}`);
+      }
+    }
+
+    async function readContract(functionName, id) {
+      await loadSdk();
+      const raw = await state.readClient.readContract({
+        address: CONTRACT_ADDRESS,
+        functionName,
+        args: [String(id)]
+      });
+      return parseContractJson(raw, functionName);
+    }
+
+    function verdictCardHtml(verdict) {
+      if (!verdict) {
+        return `<div class="skeleton"><strong>Verdict not found.</strong><br>The contract returned an empty value for this ID.</div>`;
+      }
+      const approved = verdict.approved === true;
+      return `
+        <div class="verdict-top">
+          <span class="pill ${approved ? 'ok' : 'no'}">${approved ? 'Approved' : 'Rejected'}</span>
+          <span class="pill live">Live read · verdict #${escapeHtml(verdict.id)}</span>
+        </div>
+        <div class="score">${escapeHtml(verdict.score)}<small>/100</small></div>
+        <p class="reason">${escapeHtml(verdict.reason)}</p>
+        <div class="meta">
+          <div>Quest ID: <strong>${escapeHtml(verdict.quest_id)}</strong></div>
+          <div>Participant: <strong>${escapeHtml(verdict.participant)}</strong></div>
+          <div>Proof: <a href="${escapeHtml(verdict.proof_url)}" target="_blank" rel="noreferrer">${escapeHtml(verdict.proof_url)}</a></div>
+          <div>Submitter: <strong class="mono">${escapeHtml(verdict.submitter || '—')}</strong></div>
+        </div>`;
+    }
+
+    async function loadEvidence() {
+      const btn = $('refreshEvidenceBtn');
+      btn.disabled = true;
+      $('evidenceError').className = 'result';
+      $('evidenceError').innerHTML = '';
+      setRpcStatus('', 'Reading verdicts from Studionet…');
+      try {
+        const [v1, v2] = await Promise.all([
+          readContract('get_verdict', '1'),
+          readContract('get_verdict', '2')
+        ]);
+        const card1 = $('verdictCard1');
+        const card2 = $('verdictCard2');
+        card1.className = `card verdict ${v1?.approved ? 'approved' : 'rejected'}`;
+        card2.className = `card verdict ${v2?.approved ? 'approved' : 'rejected'}`;
+        card1.innerHTML = verdictCardHtml(v1);
+        card2.innerHTML = verdictCardHtml(v2);
+        setRpcStatus('ok', 'Live · Studionet RPC connected');
+      } catch (error) {
+        console.error(error);
+        setRpcStatus('err', 'Studionet read failed');
+        $('verdictCard1').innerHTML = '<div class="skeleton"><strong>Live read unavailable.</strong><br>Verdict #1 was not loaded.</div>';
+        $('verdictCard2').innerHTML = '<div class="skeleton"><strong>Live read unavailable.</strong><br>Verdict #2 was not loaded.</div>';
+        showResult('evidenceError', `<strong>Could not read live evidence.</strong><br>${escapeHtml(errorMessage(error))}<br><span class="muted">No fallback score is shown as live data. Check your connection and refresh.</span>`, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function detectProvider() {
+      return window.okxwallet?.ethereum || window.ethereum || null;
+    }
+
+    async function ensureStudionet(provider) {
+      const current = await provider.request({ method: 'eth_chainId' });
+      if (String(current).toLowerCase() === STUDIONET.chainIdHex) return;
+      try {
+        await provider.request({
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: STUDIONET.chainIdHex }]
+        });
+      } catch (switchError) {
+        // 4902 = chain not added in many EIP-1193 wallets. Some wallets use other codes,
+        // so try adding once before giving up.
+        await provider.request({
+          method: 'wallet_addEthereumChain',
+          params: [{
+            chainId: STUDIONET.chainIdHex,
+            chainName: STUDIONET.chainName,
+            rpcUrls: STUDIONET.rpcUrls,
+            nativeCurrency: STUDIONET.nativeCurrency,
+            blockExplorerUrls: STUDIONET.blockExplorerUrls
+          }]
+        });
+        await provider.request({
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: STUDIONET.chainIdHex }]
+        });
+      }
+      const after = await provider.request({ method: 'eth_chainId' });
+      if (String(after).toLowerCase() !== STUDIONET.chainIdHex) {
+        throw new Error(`Wallet is not on Studionet (chain ${parseInt(after, 16)}). Switch to chain 61999 before signing.`);
+      }
+    }
+
+    async function refreshWalletUi() {
+      $('walletStatus').textContent = state.account ? shortAddress(state.account) : 'Not connected';
+      $('connectWalletBtn').textContent = state.account ? shortAddress(state.account) : 'Connect wallet';
+      $('createQuestBtn').textContent = state.account ? 'Create quest on Studionet' : 'Connect wallet & create quest';
+      $('verifyProofBtn').textContent = state.account ? 'Verify proof on Studionet' : 'Connect wallet & verify proof';
+      if (state.provider && state.account) {
+        try {
+          const balance = await state.provider.request({
+            method: 'eth_getBalance',
+            params: [state.account, 'latest']
+          });
+          $('walletBalance').textContent = formatGen(BigInt(balance));
+        } catch {
+          $('walletBalance').textContent = 'Unavailable';
+        }
+      } else {
+        $('walletBalance').textContent = '—';
+      }
+    }
+
+    async function connectWallet() {
+      const sdk = await loadSdk();
+      const provider = detectProvider();
+      if (!provider) {
+        throw new Error('No EIP-1193 wallet found. Install MetaMask or OKX Wallet, then reload this page. Reads still work without a wallet.');
+      }
+      const accounts = await provider.request({ method: 'eth_requestAccounts' });
+      if (!accounts?.[0]) throw new Error('Wallet did not return an account.');
+      await ensureStudionet(provider);
+      state.provider = provider;
+      state.account = accounts[0];
+      state.writeClient = sdk.createClient({
+        chain: sdk.chains.studionet,
+        account: state.account,
+        provider
+      });
+      await refreshWalletUi();
+      return state.account;
+    }
+
+    function addTxLog(title, html) {
+      const log = $('txLog');
+      if (state.txCount === 0) log.innerHTML = '';
+      state.txCount += 1;
+      const item = document.createElement('div');
+      item.className = 'tx-item';
+      item.innerHTML = `<strong>${escapeHtml(title)}</strong>${html}`;
+      log.prepend(item);
+      return item;
+    }
+
+    async function findCreatedRecord(kind, matcher) {
+      const functionName = kind === 'quest' ? 'get_quest' : 'get_verdict';
+      let emptyStreak = 0;
+      let best = null;
+      // The current contract has no count getter. IDs are sequential, so scan a bounded
+      // range and match the exact submitted fields + sender instead of guessing an ID.
+      for (let id = 1; id <= 200 && emptyStreak < 3; id += 1) {
+        const record = await readContract(functionName, String(id));
+        if (!record) {
+          emptyStreak += 1;
+          continue;
+        }
+        emptyStreak = 0;
+        if (matcher(record)) best = record;
+      }
+      return best;
+    }
+
+    async function submitWrite({ label, functionName, args, resultId, findRecord }) {
+      await connectWallet();
+      const write = {
+        address: CONTRACT_ADDRESS,
+        functionName,
+        args,
+        value: 0n
+      };
+
+      showResult(resultId, `<strong>Estimating Studionet fees…</strong><br><span class="muted">The SDK simulates the write first. No transaction has been sent yet.</span>`);
+      const estimate = await state.writeClient.estimateTransactionFeesForWrite(write);
+      const feeText = estimate?.feeValue !== undefined ? formatGen(estimate.feeValue) : 'estimated by SDK';
+      showResult(resultId, `<strong>Fee estimate: ${escapeHtml(feeText)} test GEN.</strong><br><span class="muted">Check the wallet popup carefully: Studionet, chain 61999, and only approve if the request matches this ${escapeHtml(label)}.</span>`);
+
+      const hash = await state.writeClient.writeContract({
+        ...write,
+        fees: {
+          distribution: estimate.distribution,
+          messageAllocations: estimate.messageAllocations,
+          feeValue: estimate.feeValue
+        }
+      });
+
+      const txUrl = `${EXPLORER}/tx/${hash}`;
+      const logItem = addTxLog(label, `<a class="mono" href="${txUrl}" target="_blank" rel="noreferrer">${escapeHtml(hash)}</a><br><span class="muted">Submitted. Waiting for finalization…</span>`);
+      showResult(resultId, `<strong>Transaction submitted.</strong><br><a class="mono" href="${txUrl}" target="_blank" rel="noreferrer">${escapeHtml(hash)}</a><br><span class="muted">Waiting for FINALIZED status. AI consensus may take a while.</span>`);
+
+      const receipt = await state.readClient.waitForTransactionReceipt({
+        hash,
+        status: 'FINALIZED',
+        interval: 3000,
+        retries: 160
+      });
+      const statusName = receipt?.statusName || receipt?.status || 'FINALIZED';
+      const execution = receipt?.txExecutionResultName || 'unknown execution result';
+      if (execution !== 'FINISHED_WITH_RETURN') {
+        logItem.innerHTML = `<strong>${escapeHtml(label)} finalized with execution issue</strong><a class="mono" href="${txUrl}" target="_blank" rel="noreferrer">${escapeHtml(hash)}</a><br>Status: ${escapeHtml(statusName)} · Execution: ${escapeHtml(execution)}`;
+        throw new Error(`Transaction finalized but execution was ${execution}. Open the explorer link before retrying.`);
+      }
+
+      let record = null;
+      if (findRecord) {
+        showResult(resultId, `<strong>Finalized successfully.</strong><br><a class="mono" href="${txUrl}" target="_blank" rel="noreferrer">${escapeHtml(hash)}</a><br><span class="muted">Reading contract state to locate the new record…</span>`);
+        record = await findRecord();
+      }
+
+      logItem.innerHTML = `<strong>${escapeHtml(label)} finalized</strong><a class="mono" href="${txUrl}" target="_blank" rel="noreferrer">${escapeHtml(hash)}</a><br>Status: ${escapeHtml(statusName)} · Execution: ${escapeHtml(execution)}${record ? `<br>Record ID: <strong>${escapeHtml(record.id)}</strong>` : ''}`;
+      await refreshWalletUi();
+      return { hash, txUrl, receipt, record };
+    }
+
+    function recordHtml(title, record) {
+      if (!record) return `<strong>${escapeHtml(title)} finalized.</strong><br><span class="muted">The new record could not be located by the bounded ID scan. Use the transaction explorer link and Read state section.</span>`;
+      return `<strong>${escapeHtml(title)} finalized · ID ${escapeHtml(record.id)}</strong><pre>${escapeHtml(JSON.stringify(record, null, 2))}</pre>`;
+    }
+
+    document.querySelectorAll('[data-sample-quest]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const sample = samples[button.dataset.sampleQuest];
+        $('questTitle').value = sample.title;
+        $('questCriteria').value = sample.criteria;
+        $('questReward').value = sample.reward;
+      });
+    });
+
+    $('sampleApprovedProof').addEventListener('click', () => {
+      $('verifyQuestId').value = '2';
+      $('verifyParticipant').value = 'TOPvn';
+      $('verifyProofUrl').value = 'https://docs.genlayer.com/developers/intelligent-contracts/introduction';
+    });
+
+    $('sampleStrictProof').addEventListener('click', () => {
+      $('verifyQuestId').value = '1';
+      $('verifyParticipant').value = 'TOPvn';
+      $('verifyProofUrl').value = 'https://docs.genlayer.com/developers/intelligent-contracts/introduction';
+    });
+
+    $('refreshEvidenceBtn').addEventListener('click', loadEvidence);
+
+    $('connectWalletBtn').addEventListener('click', async () => {
+      const btn = $('connectWalletBtn');
+      btn.disabled = true;
+      try {
+        await connectWallet();
+      } catch (error) {
+        console.error(error);
+        alert(errorMessage(error));
+      } finally {
+        btn.disabled = false;
+        await refreshWalletUi();
+      }
+    });
+
+    $('createQuestForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const btn = $('createQuestBtn');
+      const title = $('questTitle').value.trim();
+      const criteria = $('questCriteria').value.trim();
+      const reward = BigInt($('questReward').value);
+      btn.disabled = true;
+      try {
+        const { txUrl, record } = await submitWrite({
+          label: 'Create quest',
+          functionName: 'create_quest',
+          args: [title, criteria, reward],
+          resultId: 'createResult',
+          findRecord: () => findCreatedRecord('quest', (quest) =>
+            quest.title === title &&
+            quest.criteria === criteria &&
+            Number(quest.reward_points) === Number(reward) &&
+            String(quest.creator || '').toLowerCase() === String(state.account || '').toLowerCase()
+          )
+        });
+        showResult('createResult', `${recordHtml('Quest created', record)}<p><a href="${txUrl}" target="_blank" rel="noreferrer">Open transaction in explorer ↗</a></p>`, 'success');
+        if (record?.id) {
+          $('verifyQuestId').value = record.id;
+          $('readQuestId').value = record.id;
+        }
+      } catch (error) {
+        console.error(error);
+        showResult('createResult', `<strong>Create quest failed.</strong><br>${escapeHtml(errorMessage(error))}`, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('verifyProofForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const btn = $('verifyProofBtn');
+      const questId = $('verifyQuestId').value.trim();
+      const participant = $('verifyParticipant').value.trim();
+      const proofUrl = $('verifyProofUrl').value.trim();
+      btn.disabled = true;
+      try {
+        const { txUrl, record } = await submitWrite({
+          label: 'Verify proof',
+          functionName: 'verify_proof',
+          args: [questId, participant, proofUrl],
+          resultId: 'verifyResult',
+          findRecord: () => findCreatedRecord('verdict', (verdict) =>
+            String(verdict.quest_id) === questId &&
+            verdict.participant === participant &&
+            verdict.proof_url === proofUrl &&
+            String(verdict.submitter || '').toLowerCase() === String(state.account || '').toLowerCase()
+          )
+        });
+        const verdictHtml = record ? verdictCardHtml(record) : recordHtml('Proof verification', record);
+        showResult('verifyResult', `${verdictHtml}<p><a href="${txUrl}" target="_blank" rel="noreferrer">Open transaction in explorer ↗</a></p>`, record?.approved ? 'success' : '');
+        if (record?.id) $('readVerdictId').value = record.id;
+        await loadEvidence();
+      } catch (error) {
+        console.error(error);
+        showResult('verifyResult', `<strong>Verify proof failed.</strong><br>${escapeHtml(errorMessage(error))}`, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('readQuestForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const id = $('readQuestId').value.trim();
+      showResult('readQuestResult', `Reading quest #${escapeHtml(id)} from Studionet…`);
+      try {
+        const quest = await readContract('get_quest', id);
+        showResult('readQuestResult', quest
+          ? `<strong>Quest #${escapeHtml(quest.id)}</strong><pre>${escapeHtml(JSON.stringify(quest, null, 2))}</pre>`
+          : `<strong>Quest #${escapeHtml(id)} not found.</strong><br><span class="muted">The contract returned an empty value.</span>`, quest ? 'success' : '');
+      } catch (error) {
+        console.error(error);
+        showResult('readQuestResult', `<strong>Read failed.</strong><br>${escapeHtml(errorMessage(error))}`, 'error');
+      }
+    });
+
+    $('readVerdictForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const id = $('readVerdictId').value.trim();
+      showResult('readVerdictResult', `Reading verdict #${escapeHtml(id)} from Studionet…`);
+      try {
+        const verdict = await readContract('get_verdict', id);
+        showResult('readVerdictResult', verdictCardHtml(verdict), verdict?.approved ? 'success' : '');
+      } catch (error) {
+        console.error(error);
+        showResult('readVerdictResult', `<strong>Read failed.</strong><br>${escapeHtml(errorMessage(error))}`, 'error');
+      }
+    });
+
+    if (window.ethereum?.on) {
+      window.ethereum.on('accountsChanged', async (accounts) => {
+        state.account = accounts?.[0] || null;
+        state.writeClient = null;
+        await refreshWalletUi();
+      });
+      window.ethereum.on('chainChanged', async () => {
+        await refreshWalletUi();
+      });
+    }
+
+    loadEvidence();
+  </script>
+</body>
+</html>

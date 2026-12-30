@@ -548,7 +548,7 @@
       }
     }
 
-    let metaMaskProvider = null; window.addEventListener('eip6963:announceProvider', (event) => { const detail = event.detail; if (detail && detail.info && detail.info.rdns === 'io.metamask') { metaMaskProvider = detail.provider; } }); window.dispatchEvent(new Event('eip6963:requestProvider')); async function detectProvider() { if (!metaMaskProvider) { window.dispatchEvent(new Event('eip6963:requestProvider')); await new Promise((resolve) => setTimeout(resolve, 500)); } return metaMaskProvider; } catch (switchError) {
+    let metaMaskProvider = null; window.addEventListener('eip6963:announceProvider', (event) => { const detail = event.detail; if (detail && detail.info && detail.info.rdns === 'io.metamask') { metaMaskProvider = detail.provider; } }); window.dispatchEvent(new Event('eip6963:requestProvider')); async function detectProvider() { if (!metaMaskProvider) { window.dispatchEvent(new Event('eip6963:requestProvider')); await new Promise((resolve) => setTimeout(resolve, 500)); } return metaMaskProvider; } async function ensureStudionet(provider) { const current = await provider.request({ method: 'eth_chainId' }); if (String(current).toLowerCase() !== STUDIONET.chainIdHex) { try { await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: STUDIONET.chainIdHex }] }); } catch (switchError) {
         // 4902 = chain not added in many EIP-1193 wallets. Some wallets use other codes,
         // so try adding once before giving up.
         await provider.request({

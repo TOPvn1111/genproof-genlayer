@@ -549,7 +549,7 @@
     }
 
     function detectProvider() {
-      return window.okxwallet?.ethereum || window.ethereum || null;
+      const eth = window.ethereum; const providers = eth?.providers || []; return providers.find(p => p.isMetaMask && !p.isOkxWallet) || (eth?.isMetaMask && !eth?.isOkxWallet ? eth : null) || eth || null;
     }
 
     async function ensureStudionet(provider) {

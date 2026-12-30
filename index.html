@@ -548,19 +548,7 @@
       }
     }
 
-    function detectProvider() {
-      const eth = window.ethereum; const providers = eth?.providers || []; return providers.find(p => p.isMetaMask && !p.isOkxWallet) || (eth?.isMetaMask && !eth?.isOkxWallet ? eth : null) || eth || null;
-    }
-
-    async function ensureStudionet(provider) {
-      const current = await provider.request({ method: 'eth_chainId' });
-      if (String(current).toLowerCase() === STUDIONET.chainIdHex) return;
-      try {
-        await provider.request({
-          method: 'wallet_switchEthereumChain',
-          params: [{ chainId: STUDIONET.chainIdHex }]
-        });
-      } catch (switchError) {
+    let metaMaskProvider = null; window.addEventListener('eip6963:announceProvider', (event) => { const detail = event.detail; if (detail && detail.info && detail.info.rdns === 'io.metamask') { metaMaskProvider = detail.provider; } }); window.dispatchEvent(new Event('eip6963:requestProvider')); async function detectProvider() { if (!metaMaskProvider) { window.dispatchEvent(new Event('eip6963:requestProvider')); await new Promise((resolve) => setTimeout(resolve, 500)); } return metaMaskProvider; } catch (switchError) {
         // 4902 = chain not added in many EIP-1193 wallets. Some wallets use other codes,
         // so try adding once before giving up.
         await provider.request({
@@ -606,9 +594,9 @@
 
     async function connectWallet() {
       const sdk = await loadSdk();
-      const provider = detectProvider();
+      const provider = await detectProvider();
       if (!provider) {
-        throw new Error('No EIP-1193 wallet found. Install MetaMask or OKX Wallet, then reload this page. Reads still work without a wallet.');
+        throw new Error('MetaMask was not found via EIP-6963. Install or enable MetaMask, then reconnect (OKX is not used). Reads still work without a wallet.');
       }
       const accounts = await provider.request({ method: 'eth_requestAccounts' });
       if (!accounts?.[0]) throw new Error('Wallet did not return an account.');
@@ -819,13 +807,13 @@
       }
     });
 
-    if (window.ethereum?.on) {
-      window.ethereum.on('accountsChanged', async (accounts) => {
+    if (metaMaskProvider?.on) {
+      metaMaskProvider.on('accountsChanged', async (accounts) => {
         state.account = accounts?.[0] || null;
         state.writeClient = null;
         await refreshWalletUi();
       });
-      window.ethereum.on('chainChanged', async () => {
+      metaMaskProvider.on('chainChanged', async () => {
         await refreshWalletUi();
       });
     }

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="GenProof v2 — a live GenLayer dApp that verifies public quest-proof links with AI validator consensus.">
-  <title>GenProof v2 — AI Quest Verifier on GenLayer</title>
+  <meta name="description" content="GenProof v3 — a live GenLayer dApp that verifies public quest-proof links with AI validator consensus.">
+  <title>GenProof v3 — AI Quest Verifier on GenLayer</title>
   <style>
     :root{
       color-scheme:dark;
@@ -156,7 +156,7 @@
     <div class="wrap topbar-inner">
       <div class="brand">
         <div class="logo" aria-hidden="true">✓</div>
-        <div>GenProof v2<small>AI Quest Verifier · GenLayer Studionet</small></div>
+        <div>GenProof v3<small>AI Quest Verifier · GenLayer Studionet</small></div>
       </div>
       <nav class="nav" aria-label="Primary">
         <a href="#evidence">Live evidence</a>
@@ -212,7 +212,7 @@
             <h2>Live on-chain evidence</h2>
             <p>
               These two cards are loaded with <span class="mono">readContract(get_verdict)</span> when the page opens.
-              They are not hard-coded results. If the RPC is unavailable, the page says so instead of inventing data.
+              They are not hard-coded results. New write results are read only by the ID returned from their finalized transaction — never by scanning or matching older records. If the RPC is unavailable, the page says so instead of inventing data.
             </p>
           </div>
           <button class="btn" id="refreshEvidenceBtn" type="button">Refresh from contract</button>
@@ -361,7 +361,7 @@
   <footer class="footer">
     <div class="wrap footer-grid">
       <div>
-        <strong style="color:var(--text)">GenProof v2</strong><br>
+        <strong style="color:var(--text)">GenProof v3</strong><br>
         Intelligent Contract + static dApp frontend. Studionet evidence, not a mainnet deployment.
       </div>
       <div class="actions">
@@ -373,6 +373,7 @@
   </footer>
 
   <script type="module">
+    import { resolveFinalizedRecord } from './src/verdict-id.js';
     const CONTRACT_ADDRESS = '0x3711A6A4d155fAa26388Da38937C29f336473950';
     const EXPLORER = 'https://explorer-studio.genlayer.com';
     const STUDIONET = {
@@ -466,7 +467,7 @@
       for (const source of sources) {
         try {
           const sdk = await import(source);
-          if (!sdk.createClient || !sdk.chains?.studionet) throw new Error('SDK module did not expose createClient/studionet');
+          if (!sdk.createClient || !sdk.chains?.studionet || !sdk.abi?.calldata?.decode) throw new Error('SDK module did not expose createClient/studionet/abi.calldata.decode');
           state.sdk = sdk;
           state.readClient = sdk.createClient({ chain: sdk.chains.studionet });
           return sdk;
@@ -634,25 +635,7 @@
       return item;
     }
 
-    async function findCreatedRecord(kind, matcher) {
-      const functionName = kind === 'quest' ? 'get_quest' : 'get_verdict';
-      let emptyStreak = 0;
-      let best = null;
-      // The current contract has no count getter. IDs are sequential, so scan a bounded
-      // range and match the exact submitted fields + sender instead of guessing an ID.
-      for (let id = 1; id <= 200 && emptyStreak < 3; id += 1) {
-        const record = await readContract(functionName, String(id));
-        if (!record) {
-          emptyStreak += 1;
-          continue;
-        }
-        emptyStreak = 0;
-        if (matcher(record)) best = record;
-      }
-      return best;
-    }
-
-    async function submitWrite({ label, functionName, args, resultId, findRecord }) {
+    async function submitWrite({ label, functionName, args, resultId, recordKind, pendingHtml }) {
       await connectWallet();
       const write = {
         address: CONTRACT_ADDRESS,
@@ -661,6 +644,7 @@
         value: 0n
       };
 
+      if (pendingHtml) showResult(resultId, pendingHtml);
       showResult(resultId, `<strong>Estimating Studionet fees…</strong><br><span class="muted">The SDK simulates the write first. No transaction has been sent yet.</span>`);
       const estimate = await state.writeClient.estimateTransactionFeesForWrite(write);
       const feeText = estimate?.feeValue !== undefined ? formatGen(estimate.feeValue) : 'estimated by SDK';
@@ -681,7 +665,8 @@
 
       const receipt = await state.readClient.waitForTransactionReceipt({
         hash,
-        status: 'FINALIZED',
+        waitUntil: 'finalized',
+        fullTransaction: true,
         interval: 3000,
         retries: 160
       });
@@ -692,19 +677,23 @@
         throw new Error(`Transaction finalized but execution was ${execution}. Open the explorer link before retrying.`);
       }
 
-      let record = null;
-      if (findRecord) {
-        showResult(resultId, `<strong>Finalized successfully.</strong><br><a class="mono" href="${txUrl}" target="_blank" rel="noreferrer">${escapeHtml(hash)}</a><br><span class="muted">Reading contract state to locate the new record…</span>`);
-        record = await findRecord();
-      }
+      // Authoritative ID path: decode the ID returned by this finalized call
+      // from the leader receipt, then read only get_quest/get_verdict(that ID).
+      // There is intentionally no historical scan or sender/input matching.
+      showResult(resultId, `<strong>Finalized successfully.</strong><br><a class="mono" href="${txUrl}" target="_blank" rel="noreferrer">${escapeHtml(hash)}</a><br><span class="muted">Decoding the returned ${escapeHtml(recordKind)} ID from the finalized leader receipt…</span>`);
+      const { recordId, record } = await resolveFinalizedRecord({
+        receipt,
+        decodeCalldata: state.sdk.abi.calldata.decode,
+        readRecord: (id) => readContract(recordKind === 'quest' ? 'get_quest' : 'get_verdict', id)
+      });
 
       logItem.innerHTML = `<strong>${escapeHtml(label)} finalized</strong><a class="mono" href="${txUrl}" target="_blank" rel="noreferrer">${escapeHtml(hash)}</a><br>Status: ${escapeHtml(statusName)} · Execution: ${escapeHtml(execution)}${record ? `<br>Record ID: <strong>${escapeHtml(record.id)}</strong>` : ''}`;
       await refreshWalletUi();
-      return { hash, txUrl, receipt, record };
+      return { hash, txUrl, receipt, record, recordId };
     }
 
     function recordHtml(title, record) {
-      if (!record) return `<strong>${escapeHtml(title)} finalized.</strong><br><span class="muted">The new record could not be located by the bounded ID scan. Use the transaction explorer link and Read state section.</span>`;
+      if (!record) return `<strong>${escapeHtml(title)} finalized.</strong><br><span class="muted">The finalized transaction did not expose a usable returned ID. No historical record was substituted; use the transaction explorer link and Read state section.</span>`;
       return `<strong>${escapeHtml(title)} finalized · ID ${escapeHtml(record.id)}</strong><pre>${escapeHtml(JSON.stringify(record, null, 2))}</pre>`;
     }
 
@@ -753,19 +742,15 @@
       const reward = BigInt($('questReward').value);
       btn.disabled = true;
       try {
-        const { txUrl, record } = await submitWrite({
+        const { txUrl, record, recordId } = await submitWrite({
           label: 'Create quest',
           functionName: 'create_quest',
           args: [title, criteria, reward],
           resultId: 'createResult',
-          findRecord: () => findCreatedRecord('quest', (quest) =>
-            quest.title === title &&
-            quest.criteria === criteria &&
-            Number(quest.reward_points) === Number(reward) &&
-            String(quest.creator || '').toLowerCase() === String(state.account || '').toLowerCase()
-          )
+          recordKind: 'quest',
+          pendingHtml: '<strong>Preparing quest…</strong><br><span class="muted">The previous quest result has been cleared. The new quest ID will come only from the finalized transaction return value.</span>'
         });
-        showResult('createResult', `${recordHtml('Quest created', record)}<p><a href="${txUrl}" target="_blank" rel="noreferrer">Open transaction in explorer ↗</a></p>`, 'success');
+        showResult('createResult', `<p><strong>Finalized quest ID: ${escapeHtml(recordId)}</strong></p>${recordHtml('Quest created', record)}<p><a href="${txUrl}" target="_blank" rel="noreferrer">Open transaction in explorer ↗</a></p>`, 'success');
         if (record?.id) {
           $('verifyQuestId').value = record.id;
           $('readQuestId').value = record.id;
@@ -786,20 +771,16 @@
       const proofUrl = $('verifyProofUrl').value.trim();
       btn.disabled = true;
       try {
-        const { txUrl, record } = await submitWrite({
+        const { txUrl, record, recordId } = await submitWrite({
           label: 'Verify proof',
           functionName: 'verify_proof',
           args: [questId, participant, proofUrl],
           resultId: 'verifyResult',
-          findRecord: () => findCreatedRecord('verdict', (verdict) =>
-            String(verdict.quest_id) === questId &&
-            verdict.participant === participant &&
-            verdict.proof_url === proofUrl &&
-            String(verdict.submitter || '').toLowerCase() === String(state.account || '').toLowerCase()
-          )
+          recordKind: 'verdict',
+          pendingHtml: `<strong>Verification pending for quest #${escapeHtml(questId)}.</strong><br><span class="muted">Any previous verdict has been cleared. No verdict will be shown until this transaction finalizes and its returned verdict ID is read directly.</span>`
         });
         const verdictHtml = record ? verdictCardHtml(record) : recordHtml('Proof verification', record);
-        showResult('verifyResult', `${verdictHtml}<p><a href="${txUrl}" target="_blank" rel="noreferrer">Open transaction in explorer ↗</a></p>`, record?.approved ? 'success' : '');
+        showResult('verifyResult', `<p><strong>Finalized verdict ID: ${escapeHtml(recordId)}</strong> · Quest #${escapeHtml(questId)}</p>${verdictHtml}<p><a href="${txUrl}" target="_blank" rel="noreferrer">Open transaction in explorer ↗</a></p>`, record?.approved ? 'success' : '');
         if (record?.id) $('readVerdictId').value = record.id;
         await loadEvidence();
       } catch (error) {

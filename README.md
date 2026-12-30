@@ -1,4 +1,4 @@
-# GenProof v2 — AI Quest Verifier for GenLayer
+# GenProof v3 — AI Quest Verifier for GenLayer
 
 GenProof verifies community and airdrop quest submissions with a GenLayer
 Intelligent Contract instead of manual spreadsheet checks or screenshot trust.
@@ -8,7 +8,7 @@ Intelligent Contract instead of manual spreadsheet checks or screenshot trust.
 **Network:** GenLayer Studionet (hosted development network, chain ID `61999`)  
 **Explorer:** https://explorer-studio.genlayer.com/address/0x3711A6A4d155fAa26388Da38937C29f336473950
 
-> GenProof v2 is a working static dApp frontend for the deployed Studionet
+> GenProof v3 is a working static dApp frontend for the deployed Studionet
 > contract. It is not a mainnet deployment and must never be used with real GEN.
 
 ## Problem
@@ -52,9 +52,9 @@ GenProof needs three things in one contract execution:
 That is exactly the Intelligent Contract model: non-deterministic web + LLM
 work wrapped by an equivalence principle.
 
-## v2 dApp
+## v3 dApp
 
-The v2 frontend is a dependency-light static page (`index.html`) designed for
+The v3 frontend is a dependency-light static page (`index.html`) designed for
 GitHub Pages. It loads a vendored browser bundle of the pinned official SDK
 `genlayer-js@2.2.1` from `assets/genlayer-sdk.bundle.js`, with CDN fallbacks if
 the local asset is missing. The bundle is reproducible from `src/sdk-entry.js`
@@ -104,7 +104,8 @@ const hash = await writeClient.writeContract({
 });
 const receipt = await readClient.waitForTransactionReceipt({
   hash,
-  status: 'FINALIZED',
+  waitUntil: 'finalized',
+  fullTransaction: true,
   interval: 3000,
   retries: 160
 });
@@ -119,7 +120,12 @@ The app:
 - waits for `FINALIZED` and checks `txExecutionResultName`;
 - only reports success when execution is `FINISHED_WITH_RETURN`;
 - links every submitted hash to the Studio explorer;
-- reads contract state back to locate the newly created quest/verdict.
+- decodes the quest/verdict ID returned by that finalized call from
+  `consensus_data.leader_receipt[].result`, then reads only
+  `get_quest(returnedId)` / `get_verdict(returnedId)`;
+- fails closed if the returned ID is missing, ambiguous, or mismatched. It
+  never scans historical IDs and never matches by sender or submitted inputs,
+  so an older identical verdict cannot be displayed beside a new transaction.
 
 No private key, seed phrase, or ephemeral funded account is hard-coded. An
 ephemeral `createAccount()` account was not chosen for the public demo because
@@ -151,6 +157,23 @@ Stored verdict shape:
 }
 ```
 
+## Reviewer-feedback fix (v3)
+
+The first Builder review correctly identified a correctness bug: after a
+finalized `verify_proof`, v2 scanned verdict IDs 1-200 and matched sender +
+quest + participant + proof URL. If a new verdict ID was above 200 and an
+older verdict had identical inputs, the UI could present the older verdict
+beside the new transaction.
+
+v3 removes that scan completely. `verify_proof` and `create_quest` already
+return their new sequential ID. After `FINALIZED` +
+`FINISHED_WITH_RETURN`, the frontend reads the leader receipt result, decodes
+it with `genlayer-js` `abi.calldata.decode` when encoded, and calls
+`get_verdict(returnedId)` / `get_quest(returnedId)` exactly once. The pending
+UI clears any previous verdict, and the final UI displays transaction hash,
+quest ID, and returned verdict ID together. Missing/ambiguous/mismatched IDs
+produce an explicit error instead of substituting historical data.
+
 ## Verified Studionet evidence
 
 - Deploy tx:
@@ -181,12 +204,20 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000`.
 
-For the Node read-evidence check:
+For automated regression tests and the Node read-evidence check:
 
 ```bash
 npm install
+npm run check
 npm run test:read
 ```
+
+`npm run check` includes the reviewer regression case: verdict `201` and an
+older verdict `42` have the same sender, quest, participant, and proof URL but
+different consensus outcomes. The test proves the resolver reads only ID
+`201`, never scans IDs 1-200, and displays the new approved verdict. Additional
+tests cover full/simplified receipt encodings, missing IDs, ambiguous IDs, and
+exact-ID read mismatches.
 
 The script reads quest/verdict `1` and `2` from Studionet with
 `genlayer-js@2.2.1` and exits non-zero if the expected evidence is missing.
@@ -236,8 +267,9 @@ private key into the page.
 - **No payout yet:** reward points are metadata. There is no token escrow or
   automatic reward distribution.
 - **No count getter:** the deployed contract has sequential IDs but no public
-  count method. After a write, the frontend performs a bounded ID scan and
-  matches exact submitted fields + sender to locate the new record.
+  count method. This is no longer used to locate write results: v3 uses the
+  finalized transaction's returned ID directly. A future redeploy can add
+  counts/pagination for browsing, but correctness does not depend on them.
 - **AI judgement can be wrong:** criteria should be explicit, evidence should
   be public, and high-value quests should include an appeal path.
 - **Vendored SDK bundle:** GitHub Pages has no build step in this repo, so a
@@ -257,11 +289,13 @@ private key into the page.
 
 ## Project files
 
-- `index.html` — v2 static dApp
+- `index.html` — v3 static dApp
 - `assets/genlayer-sdk.bundle.js` — vendored `genlayer-js@2.2.1` browser bundle
 - `src/sdk-entry.js` — reproducible SDK bundle entry point
+- `src/verdict-id.js` — fail-closed finalized-return ID extraction/resolution
+- `tests/verdict-id.test.mjs` — reviewer regression and receipt-decoding tests
 - `contracts/genproof.py` — Intelligent Contract source
 - `scripts/read-evidence.mjs` — Node live-read verification
 - `docs/DEMO_SCRIPT.md` — 60–90 second demo video script
-- `docs/X_POST_V2.md` — draft X post for v2 (not posted automatically)
+- `docs/X_POST_V2.md` — draft X post for v2 (historical) (not posted automatically)
 - `submission/builder-submission.md` — original Builder submission notes

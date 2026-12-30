@@ -163,7 +163,7 @@
         <a href="#create">Create quest</a>
         <a href="#verify">Verify proof</a>
         <a href="#read">Read state</a>
-        <button class="btn small primary" id="connectWalletBtn" type="button">Connect wallet</button>
+        <button class="btn small primary" id="connectWalletBtn" type="button">Connect OKX</button>
       </nav>
     </div>
   </header>
@@ -281,7 +281,7 @@
               <span>Reward points</span>
               <input id="questReward" name="reward" type="number" min="1" max="1000000" step="1" required value="100">
             </label>
-            <button class="btn primary" id="createQuestBtn" type="submit">Connect wallet &amp; create quest</button>
+            <button class="btn primary" id="createQuestBtn" type="submit">Connect OKX &amp; create quest</button>
           </form>
           <div class="result" id="createResult" role="status"></div>
         </article>
@@ -307,7 +307,7 @@
               <input id="verifyProofUrl" name="proofUrl" type="url" required value="https://docs.genlayer.com/developers/intelligent-contracts/introduction">
               <span class="hint">Use a public page validators can fetch. Private, login-only, or screenshot-only evidence should be rejected.</span>
             </label>
-            <button class="btn primary" id="verifyProofBtn" type="submit">Connect wallet &amp; verify proof</button>
+            <button class="btn primary" id="verifyProofBtn" type="submit">Connect OKX &amp; verify proof</button>
           </form>
           <div class="result" id="verifyResult" role="status"></div>
         </article>
@@ -548,7 +548,7 @@
       }
     }
 
-    let metaMaskProvider = null; window.addEventListener('eip6963:announceProvider', (event) => { const detail = event.detail; if (detail && detail.info && detail.info.rdns === 'io.metamask') { metaMaskProvider = detail.provider; } }); window.dispatchEvent(new Event('eip6963:requestProvider')); async function detectProvider() { if (!metaMaskProvider) { window.dispatchEvent(new Event('eip6963:requestProvider')); await new Promise((resolve) => setTimeout(resolve, 500)); } return metaMaskProvider; } async function ensureStudionet(provider) { const current = await provider.request({ method: 'eth_chainId' }); if (String(current).toLowerCase() !== STUDIONET.chainIdHex) { try { await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: STUDIONET.chainIdHex }] }); } catch (switchError) {
+    let metaMaskProvider = null; window.addEventListener('eip6963:announceProvider', (event) => { const detail = event.detail; if (detail && detail.info && detail.info.rdns === 'com.okx.wallet') { metaMaskProvider = detail.provider; } }); window.dispatchEvent(new Event('eip6963:requestProvider')); async function detectProvider() { if (!metaMaskProvider) { window.dispatchEvent(new Event('eip6963:requestProvider')); await new Promise((resolve) => setTimeout(resolve, 500)); } return metaMaskProvider; } async function ensureStudionet(provider) { const current = await provider.request({ method: 'eth_chainId' }); if (String(current).toLowerCase() !== STUDIONET.chainIdHex) { try { await provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: STUDIONET.chainIdHex }] }); } catch (switchError) {
         // 4902 = chain not added in many EIP-1193 wallets. Some wallets use other codes,
         // so try adding once before giving up.
         await provider.request({
@@ -574,9 +574,9 @@
 
     async function refreshWalletUi() {
       $('walletStatus').textContent = state.account ? shortAddress(state.account) : 'Not connected';
-      $('connectWalletBtn').textContent = state.account ? shortAddress(state.account) : 'Connect wallet';
-      $('createQuestBtn').textContent = state.account ? 'Create quest on Studionet' : 'Connect wallet & create quest';
-      $('verifyProofBtn').textContent = state.account ? 'Verify proof on Studionet' : 'Connect wallet & verify proof';
+      $('connectWalletBtn').textContent = state.account ? shortAddress(state.account) : 'Connect OKX';
+      $('createQuestBtn').textContent = state.account ? 'Create quest on Studionet' : 'Connect OKX & create quest';
+      $('verifyProofBtn').textContent = state.account ? 'Verify proof on Studionet' : 'Connect OKX & verify proof';
       if (state.provider && state.account) {
         try {
           const balance = await state.provider.request({
@@ -596,7 +596,7 @@
       const sdk = await loadSdk();
       const provider = await detectProvider();
       if (!provider) {
-        throw new Error('MetaMask was not found via EIP-6963. Install or enable MetaMask, then reconnect (OKX is not used). Reads still work without a wallet.');
+        throw new Error('OKX Wallet was not found via EIP-6963. Install or enable OKX Wallet, then reconnect (MetaMask is not used). Reads still work without a wallet.');
       }
       const accounts = await provider.request({ method: 'eth_requestAccounts' });
       if (!accounts?.[0]) throw new Error('Wallet did not return an account.');

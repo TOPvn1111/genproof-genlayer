@@ -13,6 +13,10 @@ class GenProof(gl.contract.Contract):
     submits a public proof URL. Validators fetch the proof page, ask an LLM
     whether the evidence satisfies the criteria, and reach consensus on a
     strict JSON verdict: approved / rejected, score 0-100, and a short reason.
+
+    Both write methods return the newly-created sequential ID. Clients must
+    use that finalized return value to read the exact record; they must not
+    scan historical IDs or match by sender/inputs.
     """
 
     quests: gl.storage.TreeMap[str, str]

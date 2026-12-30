@@ -566,7 +566,7 @@
           params: [{ chainId: STUDIONET.chainIdHex }]
         });
       }
-      const after = await provider.request({ method: 'eth_chainId' });
+      } const after = await provider.request({ method: 'eth_chainId' });
       if (String(after).toLowerCase() !== STUDIONET.chainIdHex) {
         throw new Error(`Wallet is not on Studionet (chain ${parseInt(after, 16)}). Switch to chain 61999 before signing.`);
       }

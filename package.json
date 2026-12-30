@@ -1,1 +1,20 @@
-{"dependencies":{"genlayer-js":"2.2.1"},"description":"GenProof v2 — AI consensus verifies quest proof links on GenLayer","devDependencies":{"esbuild":"0.28.2"},"name":"genproof-genlayer","private":true,"scripts":{"build:sdk":"esbuild src/sdk-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --banner:js='/* GenProof vendored browser bundle: genlayer-js@2.2.1. Rebuild with npm run build:sdk. */' --outfile=assets/genlayer-sdk.bundle.js","serve":"python3 -m http.server 8000","test:read":"node scripts/read-evidence.mjs"},"type":"module","version":"2.0.0"}
+{
+  "dependencies": {
+    "genlayer-js": "2.2.1"
+  },
+  "description": "GenProof v3 \u2014 AI consensus verifies quest proof links on GenLayer",
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "name": "genproof-genlayer",
+  "private": true,
+  "scripts": {
+    "build:sdk": "esbuild src/sdk-entry.js --bundle --format=esm --platform=browser --target=es2022 --minify --banner:js='/* GenProof vendored browser bundle: genlayer-js@2.2.1. Rebuild with npm run build:sdk. */' --outfile=assets/genlayer-sdk.bundle.js",
+    "serve": "python3 -m http.server 8000",
+    "test:read": "node scripts/read-evidence.mjs",
+    "test": "node tests/verdict-id.test.mjs",
+    "check": "node --check src/verdict-id.js && node --check tests/verdict-id.test.mjs && npm test"
+  },
+  "type": "module",
+  "version": "3.0.0"
+}
